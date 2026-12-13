@@ -1,1 +1,195 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PFE 3D Manager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#f1f5f9;font-family:Arial,sans-serif}
+header{padding:20px;background:#172438}
+header h1{margin:0;color:#60a5fa;font-size:23px}
+header p{color:#94a3b8;margin:6px 0 0;font-size:13px}
+nav{display:flex;gap:8px;padding:12px;background:#172438;overflow:auto}
+button{cursor:pointer;border:0;border-radius:8px;padding:11px;background:#26364d;color:white}
+nav button.active,.primary{background:#2563eb}
+main{max-width:950px;margin:auto;padding:15px}
+section{display:none}
+section.active{display:block}
+h2{font-size:19px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card,.panel{background:#1b293d;border:1px solid #304158;border-radius:12px;padding:15px;margin-bottom:12px}
+.card small,.muted{color:#94a3b8}
+.card strong{display:block;font-size:21px;margin-top:9px}
+.green{color:#4ade80}.red{color:#f87171}
+label{font-size:13px;color:#cbd5e1}
+input,select{width:100%;padding:12px;margin:6px 0 12px;background:#101827;border:1px solid #40516a;border-radius:8px;color:white}
+.primary{width:100%;font-weight:bold}
+.item{padding:12px 0;border-bottom:1px solid #34445a;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.item:last-child{border:0}
+.danger{background:#7f1d1d}
+@media(min-width:650px){.cards{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>PFE 3D Manager</h1>
+<p>Gestão do seu negócio de impressão 3D</p>
+</header>
+<nav>
+<button class="active" onclick="showTab('inicio',this)">Início</button>
+<button onclick="showTab('financeiro',this)">Financeiro</button>
+<button onclick="showTab('filamentos',this)">Filamentos</button>
+</nav>
+<main>
+<section id="inicio" class="active">
+<h2>Painel geral</h2>
+<div class="cards">
+<div class="card"><small>Saldo</small><strong id="saldo">R$ 0,00</strong></div>
+<div class="card"><small>Receitas</small><strong class="green" id="receitas">R$ 0,00</strong></div>
+<div class="card"><small>Despesas</small><strong class="red" id="despesas">R$ 0,00</strong></div>
+<div class="card"><small>Filamentos</small><strong id="totalFilamentos">0</strong></div>
+</div>
+<div class="panel">
+<h3>Últimos lançamentos</h3>
+<div id="ultimos" class="muted">Nenhum lançamento.</div>
+</div>
+</section>
+
+<section id="financeiro">
+<h2>Financeiro</h2>
+<div class="panel">
+<h3>Novo lançamento</h3>
+<label>Descrição</label>
+<input id="descricao" placeholder="Ex.: Venda de chaveiros">
+<label>Valor (R$)</label>
+<input id="valor" type="number" min="0.01" step="0.01" placeholder="0,00">
+<label>Tipo</label>
+<select id="tipo">
+<option value="receita">Receita</option>
+<option value="despesa">Despesa</option>
+</select>
+<label>Data</label>
+<input id="data" type="date">
+<button class="primary" onclick="addLancamento()">Salvar lançamento</button>
+</div>
+<div class="panel">
+<h3>Histórico</h3>
+<div id="historico" class="muted">Nenhum lançamento.</div>
+</div>
+</section>
+
+<section id="filamentos">
+<h2>Estoque de filamentos</h2>
+<div class="panel">
+<h3>Adicionar filamento</h3>
+<label>Material</label>
+<select id="material">
+<option>PLA</option><option>PETG</option><option>ABS</option>
+<option>TPU</option><option>Outro</option>
+</select>
+<label>Marca</label>
+<input id="marca" placeholder="Marca do filamento">
+<label>Cor</label>
+<input id="cor" placeholder="Ex.: Preto">
+<label>Peso disponível (gramas)</label>
+<input id="peso" type="number" min="0" placeholder="Ex.: 750">
+<label>Preço pago (R$)</label>
+<input id="preco" type="number" min="0" step="0.01" placeholder="Ex.: 89,90">
+<button class="primary" onclick="addFilamento()">Adicionar ao estoque</button>
+</div>
+<div class="panel">
+<h3>Meus filamentos</h3>
+<div id="listaFilamentos" class="muted">Nenhum filamento cadastrado.</div>
+</div>
+</section>
+</main>
+
+<script>
+const carregar=(chave)=>JSON.parse(localStorage.getItem(chave)||"[]");
+let lancamentos=carregar("pfe_lancamentos");
+let filamentos=carregar("pfe_filamentos");
+
+function salvar(){
+localStorage.setItem("pfe_lancamentos",JSON.stringify(lancamentos));
+localStorage.setItem("pfe_filamentos",JSON.stringify(filamentos));
+atualizar();
+}
+function moeda(v){
+return Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+}
+function showTab(id,botao){
+document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+botao.classList.add("active");
+}
+function addLancamento(){
+let descricao=document.getElementById("descricao").value.trim();
+let valor=Number(document.getElementById("valor").value);
+let tipo=document.getElementById("tipo").value;
+let data=document.getElementById("data").value;
+if(!descricao||valor<=0||!data){alert("Preencha todos os campos corretamente.");return;}
+lancamentos.unshift({id:Date.now(),descricao,valor,tipo,data});
+document.getElementById("descricao").value="";
+document.getElementById("valor").value="";
+salvar();
+alert("Lançamento salvo!");
+}
+function excluirLancamento(id){
+if(!confirm("Excluir este lançamento?"))return;
+lancamentos=lancamentos.filter(x=>x.id!==id);
+salvar();
+}
+function addFilamento(){
+let material=document.getElementById("material").value;
+let marca=document.getElementById("marca").value.trim();
+let cor=document.getElementById("cor").value.trim();
+let peso=Number(document.getElementById("peso").value);
+let preco=Number(document.getElementById("preco").value);
+if(!cor||peso<=0||preco<0){alert("Informe a cor, o peso e um preço válido.");return;}
+filamentos.push({id:Date.now(),material,marca,cor,peso,preco});
+document.getElementById("marca").value="";
+document.getElementById("cor").value="";
+document.getElementById("peso").value="";
+document.getElementById("preco").value="";
+salvar();
+alert("Filamento adicionado!");
+}
+function excluirFilamento(id){
+if(!confirm("Excluir este filamento?"))return;
+filamentos=filamentos.filter(x=>x.id!==id);
+salvar();
+}
+function atualizar(){
+let rec=lancamentos.filter(x=>x.tipo==="receita").reduce((s,x)=>s+x.valor,0);
+let desp=lancamentos.filter(x=>x.tipo==="despesa").reduce((s,x)=>s+x.valor,0);
+document.getElementById("saldo").textContent=moeda(rec-desp);
+document.getElementById("receitas").textContent=moeda(rec);
+document.getElementById("despesas").textContent=moeda(desp);
+document.getElementById("totalFilamentos").textContent=filamentos.length;
+let html=lancamentos.map(x=>`
+<div class="item">
+<div><strong>${escapar(x.descricao)}</strong><div class="muted">${x.data}</div></div>
+<div><span class="${x.tipo==="receita"?"green":"red"}">${x.tipo==="receita"?"+":"-"} ${moeda(x.valor)}</span>
+<button class="danger" onclick="excluirLancamento(${x.id})">X</button></div>
+</div>`).join("");
+document.getElementById("historico").innerHTML=html||"Nenhum lançamento.";
+document.getElementById("ultimos").innerHTML=html?html.split("</div>").slice(0,4).join("</div>"):"Nenhum lançamento.";
+document.getElementById("listaFilamentos").innerHTML=filamentos.map(x=>`
+<div class="item">
+<div><strong>${escapar(x.material)} - ${escapar(x.cor)}</strong>
+<div class="muted">${escapar(x.marca||"Sem marca")} · ${x.peso} g · ${moeda(x.preco)}</div></div>
+<button class="danger" onclick="excluirFilamento(${x.id})">X</button>
+</div>`).join("")||"Nenhum filamento cadastrado.";
+}
+function escapar(s){
+return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+document.getElementById("data").value=new Date().toISOString().slice(0,10);
+atualizar();
+</script>
+</body>
+</html>
+
